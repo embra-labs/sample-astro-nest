@@ -1,0 +1,90 @@
+---
+import Database from '../components/Database.tsx';
+import Notes from '../components/Notes.tsx';
+---
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sample Astro + Nest · Postgres</title>
+    <style is:global>
+      :root {
+        --bg: #fafafa; --card: #fff; --ink: #0a0a0a; --ink-2: #404040; --ink-3: #737373; --line: #e5e5e5;
+        --ok: #15803d; --ok-bg: #f0fdf4; --bad: #b91c1c; --bad-bg: #fef2f2;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0a0a; --card: #111; --ink: #fafafa; --ink-2: #d4d4d4; --ink-3: #a3a3a3; --line: #262626;
+          --ok: #4ade80; --ok-bg: #052e16; --bad: #f87171; --bad-bg: #2a0a0a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      main { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; display: grid; gap: 16px; }
+      h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+      h2 { font-size: 15px; margin: 0; }
+      p { margin: 0; }
+      .mono { font-family: var(--mono); font-size: 13px; }
+      .muted { color: var(--ink-3); }
+      .page-head { display: grid; gap: 4px; }
+      .stack { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+      .chip { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 12px; color: var(--ink-2); background: var(--card); }
+      .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 2px; min-width: 0; }
+      .stat .label { font-size: 12px; color: var(--ink-3); }
+      .stat .value { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
+      .stat .sub { font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; }
+      .card header { display: grid; gap: 4px; }
+      .badge { font-size: 12px; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--line); color: var(--ink-3); white-space: nowrap; }
+      .badge.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+      .badge.bad { color: var(--bad); background: var(--bad-bg); border-color: transparent; }
+      .bad-text { color: var(--bad); }
+      ul { list-style: none; margin: 0; padding: 0; }
+      .migs { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+      .mig + .mig { border-top: 1px solid var(--line); }
+      .mig-head { all: unset; cursor: pointer; display: grid; grid-template-columns: 14px auto auto 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 10px 12px; box-sizing: border-box; }
+      .mig-head:hover { background: color-mix(in srgb, var(--line) 35%, transparent); }
+      .mig-head:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+      .chev { color: var(--ink-3); font-size: 11px; }
+      .objects { padding: 4px 12px 12px 38px; display: grid; gap: 4px; }
+      .objects li { display: flex; gap: 10px; align-items: center; }
+      .objects .kind { width: 72px; font-size: 12px; }
+      .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+      .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+      th { font-size: 12px; font-weight: 500; color: var(--ink-3); }
+      tr:last-child td { border-bottom: 0; }
+      .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .note-form { display: flex; gap: 8px; }
+      input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+      input:focus { outline: 2px solid var(--ink); outline-offset: -1px; }
+      button[type='submit'] { font: inherit; font-weight: 500; background: var(--ink); color: var(--bg); border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+      .notes { display: grid; gap: 2px; max-height: 240px; overflow-y: auto; }
+      .notes li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+      .notes li:last-child { border-bottom: 0; }
+      .foot { font-size: 12px; text-align: center; }
+      @media (max-width: 720px) {
+        .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .mig-head { grid-template-columns: 14px 1fr auto; }
+        .mig-head > :nth-child(3), .mig-head > :nth-child(4) { display: none; }
+        .cols { display: none; }
+        th, td { padding: 8px 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="page-head">
+        <h1>Sample app trên Embra</h1>
+        <p class="muted">Trang này đọc trực tiếp Postgres của environment: release đang chạy, migration đã áp, table và số dòng.</p>
+        <div class="stack"><span class="chip">Astro</span><span class="chip">React</span><span class="chip">NestJS</span><span class="chip">Prisma</span><span class="chip">Postgres</span></div>
+      </div>
+      <Database client:load />
+      <Notes client:load />
+    </main>
+  </body>
+</html>
